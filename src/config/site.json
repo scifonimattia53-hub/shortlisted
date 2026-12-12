@@ -1,0 +1,33 @@
+{
+  "_comment": "Configurazione centrale di Shortlisted. Aggiorna siteUrl quando colleghi il dominio definitivo su Cloudflare.",
+  "brandName": "Shortlisted",
+  "siteUrl": "https://shortlisted.pages.dev",
+  "usingTemporarySubdomain": true,
+  "contactEmail": "scifonimattia53@gmail.com",
+  "lastUpdated": "2026-12-12",
+  "cloudflareAnalyticsToken": "",
+  "polar": {
+    "mode": "sandbox",
+    "checkoutUrls": {
+      "it": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_F1VKpIFVpyqGc5v9KDpM7STVOM9f9lwl32jDC3SPyY2/redirect",
+      "en": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_1BLJDxpl9YF4Kj4xQoApmiVDuXAqnHNLquQO02074M0/redirect",
+      "de": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_uk93k8m6MsYwNjkrHPXHv8Ow2gC500TczhHRM2Scy2u/redirect",
+      "es": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_AQcSdSTKOeMU6JLluWuEiqQbPFA0F85RxGgyF0oY5Jm/redirect",
+      "fr": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_XjzhzF8051ASBc0iTnxqHvWDxzCLby6WiqvpB3ITDdZ/redirect",
+      "pt": "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_5u1hngkl7mSybvBG3AkPIU7WjuhjjimMNrW9c2Zv2kU/redirect"
+    }
+  },
+  "brevo": {
+    "formAction": "https://2f50285e.sibforms.com/serve/MUIFAKizY1cknARZivyYSX_dAleckIJXBB6Yf0NbwC79IILB_OIOykbUBtR3rU9g-NMezbSjjZPOiRPyal6axxndn7QIVwZGbIlVubs1UUtDODSy0-a6spr92XHkidAY3vo0VbMzC2k6PrrpLsjK7BiJZDxsfsCRW86gc0df5IWYmT77xLXTgAQE66aHNrHo8Bh26tQBOW5jpPFXbg=="
+  },
+  "tally": {
+    "surveyUrl": "https://tally.so/r/DqVXp5"
+  },
+  "legal": {
+    "ownerName": "[DA COMPILARE: Nome e Cognome / Ragione Sociale]",
+    "vatNumber": "[DA COMPILARE: Partita IVA / Tax ID]",
+    "streetAddress": "[DA COMPILARE: Via e numero civico]",
+    "cityPostalCountry": "[DA COMPILARE: CAP, Città, Italia]",
+    "pecOrEmail": "scifonimattia53@gmail.com"
+  }
+}

@@ -1,0 +1,273 @@
+---
+import type { GetStaticPaths } from 'astro';
+import siteConfig from '../../config/site.json';
+import { LOCALES, PAGE_SLUGS, getDictionary, getPagePath, getAlternatePagePaths, getGuidePath, type Locale, type PageKey } from '../../i18n';
+import { getGuidesForLocale } from '../../data/guides';
+import { getPriceForLocale } from '../../utils/pricing';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const subpages: Exclude<PageKey, 'home'>[] = ['guides', 'faq', 'about', 'contact', 'privacy', 'terms', 'refunds', 'cookies', 'legal', 'thankYou'];
+  const paths = [];
+  for (const lang of LOCALES) {
+    for (const pageKey of subpages) {
+      paths.push({
+        params: { lang, page: PAGE_SLUGS[lang][pageKey] },
+        props: { pageKey }
+      });
+    }
+  }
+  return paths;
+};
+
+interface Props { pageKey: Exclude<PageKey, 'home'>; }
+const locale = Astro.params.lang as Locale;
+const { pageKey } = Astro.props;
+const dict = getDictionary(locale);
+const price = getPriceForLocale(locale);
+const siteUrl = siteConfig.siteUrl.replace(/\/$/, '');
+const canonicalPath = getPagePath(locale, pageKey);
+const alternatePaths = getAlternatePagePaths(pageKey);
+const checkoutUrl = siteConfig.polar.checkoutUrls[locale] || siteConfig.polar.checkoutUrls.en;
+
+function hydrateLegalText(text: string): string {
+  return text
+    .replaceAll('{{OWNER_NAME}}', siteConfig.legal.ownerName)
+    .replaceAll('{{STREET_ADDRESS}}', siteConfig.legal.streetAddress)
+    .replaceAll('{{CITY_POSTAL_COUNTRY}}', siteConfig.legal.cityPostalCountry)
+    .replaceAll('{{VAT_NUMBER}}', siteConfig.legal.vatNumber)
+    .replaceAll('{{CONTACT_EMAIL}}', siteConfig.legal.pecOrEmail);
+}
+
+const metaMap: Record<Exclude<PageKey, 'home'>, { title: string; description: string; schemaType: 'guides' | 'faq' | 'about' | 'contact' | 'legal' | 'thankYou'; noindex?: boolean }> = {
+  guides: { title: dict.meta.guidesTitle, description: dict.meta.guidesDescription, schemaType: 'guides' },
+  faq: { title: dict.meta.faqTitle, description: dict.meta.faqDescription, schemaType: 'faq' },
+  about: { title: dict.meta.aboutTitle, description: dict.meta.aboutDescription, schemaType: 'about' },
+  contact: { title: dict.meta.contactTitle, description: dict.meta.contactDescription, schemaType: 'contact' },
+  privacy: { title: dict.meta.privacyTitle, description: dict.meta.privacyDescription, schemaType: 'legal' },
+  terms: { title: dict.meta.termsTitle, description: dict.meta.termsDescription, schemaType: 'legal' },
+  refunds: { title: dict.meta.refundsTitle, description: dict.meta.refundsDescription, schemaType: 'legal' },
+  cookies: { title: dict.meta.cookiesTitle, description: dict.meta.cookiesDescription, schemaType: 'legal' },
+  legal: { title: dict.meta.legalTitle, description: dict.meta.legalDescription, schemaType: 'legal' },
+  thankYou: { title: dict.meta.thankYouTitle, description: dict.meta.thankYouDescription, schemaType: 'thankYou', noindex: true }
+};
+
+const currentMeta = metaMap[pageKey];
+const breadcrumbs = [
+  { name: dict.nav.home, url: `${siteUrl}${getPagePath(locale, 'home')}` },
+  { name: currentMeta.title.split('|')[0].trim(), url: `${siteUrl}${canonicalPath}` }
+];
+
+const guides = pageKey === 'guides' ? getGuidesForLocale(locale) : [];
+const isLegal = pageKey === 'privacy' || pageKey === 'terms' || pageKey === 'refunds' || pageKey === 'cookies' || pageKey === 'legal';
+const legalContent = isLegal ? dict.legalPages[pageKey] : null;
+---
+<BaseLayout
+  locale={locale}
+  title={currentMeta.title}
+  description={currentMeta.description}
+  canonicalPath={canonicalPath}
+  alternatePaths={alternatePaths}
+  pageType={currentMeta.schemaType}
+  breadcrumbs={breadcrumbs}
+  noindex={currentMeta.noindex}
+>
+  <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    {pageKey === 'guides' && (
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.guidesHub.eyebrow}</p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{dict.guidesHub.title}</h1>
+        <div class="mt-5 rounded-xl border-l-4 border-indigo-600 bg-slate-50 dark:bg-slate-900 p-5">
+          <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{dict.guidesHub.quickAnswer}</p>
+        </div>
+
+        <div class="mt-10 space-y-6">
+          {guides.map((g) => (
+            <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <span>{dict.guidesHub.updatedLabel}: {g.updatedAt}</span>
+                <span>·</span>
+                <span>{g.readingTime}</span>
+              </div>
+              <h2 class="mt-2 text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                <a href={getGuidePath(locale, g.slug)} class="hover:text-indigo-600 dark:hover:text-indigo-400">{g.title}</a>
+              </h2>
+              <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{g.quickAnswer}</p>
+              <a href={getGuidePath(locale, g.slug)} class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                <span>{dict.guidesHub.readGuideBtn}</span>
+                <span>→</span>
+              </a>
+            </article>
+          ))}
+        </div>
+
+        <div class="mt-12 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/50 dark:bg-indigo-950/30 p-6 sm:p-8">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{dict.guidesHub.ctaBoxTitle}</h2>
+          <p class="mt-2 text-sm text-slate-700 dark:text-slate-300">{dict.guidesHub.ctaBoxBody}</p>
+          <a href={checkoutUrl} data-polar-checkout="true" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">
+            <span>{dict.hero.primaryCta}</span>
+            <span class="font-mono">({price.formatted})</span>
+          </a>
+        </div>
+      </div>
+    )}
+
+    {pageKey === 'faq' && (
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.faq.eyebrow}</p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{dict.faq.title}</h1>
+        <p class="mt-3 text-base text-slate-600 dark:text-slate-300">{dict.faq.subtitle}</p>
+        <div class="mt-8 space-y-4">
+          {dict.faq.items.map((item) => (
+            <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{item.question}</h2>
+              <p class="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{item.answer}</p>
+            </section>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {pageKey === 'about' && (
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.aboutPage.eyebrow}</p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{dict.aboutPage.title}</h1>
+        <div class="mt-5 rounded-xl border-l-4 border-indigo-600 bg-slate-50 dark:bg-slate-900 p-5">
+          <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{dict.aboutPage.quickAnswer}</p>
+        </div>
+        <div class="mt-8 space-y-8">
+          {dict.aboutPage.sections.map((sec) => (
+            <section>
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white">{sec.heading}</h2>
+              {sec.paragraphs.map((p) => <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{p}</p>)}
+              {sec.bullets && (
+                <ul class="mt-4 list-disc space-y-2 pl-5 text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                  {sec.bullets.map((b) => <li>{b}</li>)}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {pageKey === 'contact' && (
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.contactPage.eyebrow}</p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{dict.contactPage.title}</h1>
+        <div class="mt-5 rounded-xl border-l-4 border-indigo-600 bg-slate-50 dark:bg-slate-900 p-5">
+          <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{dict.contactPage.quickAnswer}</p>
+        </div>
+        <div class="mt-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{dict.contactPage.directEmailLabel}</p>
+          <p class="mt-2 text-lg sm:text-xl font-mono font-bold text-indigo-600 dark:text-indigo-400">
+            <a href={`mailto:${siteConfig.contactEmail}`} class="underline">{siteConfig.contactEmail}</a>
+          </p>
+          <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">{dict.contactPage.responseTimeNote}</p>
+        </div>
+        <div class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-6">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">{dict.contactPage.feedbackPromptTitle}</h2>
+          <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{dict.contactPage.feedbackPromptBody}</p>
+          <a href={siteConfig.tally.surveyUrl} target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">
+            <span>{dict.contactPage.feedbackBtn}</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+    )}
+
+    {isLegal && legalContent && (
+      <div>
+        <p class="text-xs font-medium text-slate-500">{dict.legalPages.lastUpdatedLabel}: {siteConfig.lastUpdated}</p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{legalContent.title}</h1>
+        <div class="mt-5 rounded-xl border-l-4 border-indigo-600 bg-slate-50 dark:bg-slate-900 p-5">
+          <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{legalContent.quickAnswer}</p>
+        </div>
+        <div class="mt-8 space-y-8">
+          {legalContent.sections.map((sec) => (
+            <section>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{sec.heading}</h2>
+              {sec.paragraphs.map((p) => <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{hydrateLegalText(p)}</p>)}
+              {sec.bullets && (
+                <ul class="mt-4 list-disc space-y-2 pl-5 text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                  {sec.bullets.map((b) => <li>{hydrateLegalText(b)}</li>)}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+        <div class="mt-10 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+          {dict.legalPages.professionalReviewNote}
+        </div>
+      </div>
+    )}
+
+    {pageKey === 'thankYou' && (
+      <div>
+        <p class="inline-flex rounded-full bg-emerald-100 dark:bg-emerald-950 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">{dict.thankYouPage.eyebrow}</p>
+        <h1 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{dict.thankYouPage.title}</h1>
+        <p class="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">{dict.thankYouPage.subtitle}</p>
+
+        <div class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-6">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">{dict.thankYouPage.downloadReminderTitle}</h2>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{dict.thankYouPage.downloadReminderBody}</p>
+        </div>
+
+        <div class="mt-8 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">{dict.thankYouPage.surveyTitle}</h2>
+          <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{dict.thankYouPage.surveySubtitle}</p>
+
+          <div id="tally-consent-gate" class="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-5">
+            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{dict.thankYouPage.consentRequiredNote}</p>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <button id="accept-tally-embed-btn" type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                {dict.thankYouPage.loadEmbedBtn}
+              </button>
+              <a href={siteConfig.tally.surveyUrl} target="_blank" rel="noopener noreferrer" class="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                {dict.thankYouPage.directSurveyLinkText} ↗
+              </a>
+            </div>
+          </div>
+
+          <div id="tally-embed-container" class="hidden mt-5"></div>
+        </div>
+
+        <div class="mt-8">
+          <a href={getPagePath(locale, 'home')} class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">← {dict.thankYouPage.backHomeBtn}</a>
+        </div>
+
+        <script is:inline define:vars={{ surveyUrl: siteConfig.tally.surveyUrl }}>
+          (function () {
+            var gate = document.getElementById('tally-consent-gate');
+            var container = document.getElementById('tally-embed-container');
+            var btn = document.getElementById('accept-tally-embed-btn');
+            function mountTally() {
+              if (!container || !gate) return;
+              gate.classList.add('hidden');
+              container.classList.remove('hidden');
+              var iframe = document.createElement('iframe');
+              iframe.src = surveyUrl;
+              iframe.width = '100%';
+              iframe.height = '420';
+              iframe.frameBorder = '0';
+              iframe.title = 'Shortlisted Attribution Survey';
+              iframe.className = 'rounded-xl border border-slate-200 dark:border-slate-800';
+              container.appendChild(iframe);
+            }
+            try {
+              if (localStorage.getItem('shortlisted_consent') === 'granted') {
+                mountTally();
+              }
+            } catch (e) {}
+            if (btn) {
+              btn.addEventListener('click', function () {
+                try { localStorage.setItem('shortlisted_consent', 'granted'); } catch (e) {}
+                mountTally();
+              });
+            }
+          })();
+        </script>
+      </div>
+    )}
+  </div>
+</BaseLayout>

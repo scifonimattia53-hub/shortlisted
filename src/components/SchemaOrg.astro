@@ -1,0 +1,109 @@
+---
+import siteConfig from '../config/site.json';
+import { getPriceForLocale } from '../utils/pricing';
+import { getDictionary, getPagePath, getGuidePath, type Locale } from '../i18n';
+import { getGuidesForLocale } from '../data/guides';
+import reviewsData from '../data/reviews.json';
+
+interface BreadcrumbItem { name: string; url: string; }
+interface Props {
+  locale: Locale;
+  pageType: 'home' | 'guides' | 'guide' | 'faq' | 'about' | 'contact' | 'legal' | 'thankYou';
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  breadcrumbs: BreadcrumbItem[];
+  guideData?: { title: string; updatedAt: string; faqs: { question: string; answer: string }[] };
+}
+
+const { locale, pageType, title, description, canonicalUrl, breadcrumbs, guideData } = Astro.props;
+const dict = getDictionary(locale);
+const price = getPriceForLocale(locale);
+const siteUrl = siteConfig.siteUrl.replace(/\/$/, '');
+const ogImageUrl = `${siteUrl}/og/${locale}.png`;
+
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${siteUrl}/#organization`,
+  name: siteConfig.brandName,
+  url: `${siteUrl}/`,
+  logo: `${siteUrl}/favicon.svg`,
+  contactPoint: [{ '@type': 'ContactPoint', email: siteConfig.contactEmail, contactType: 'customer support', availableLanguage: ['English', 'Spanish', 'Portuguese', 'French', 'German', 'Italian'] }]
+};
+
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${siteUrl}/#website`,
+  name: siteConfig.brandName,
+  url: `${siteUrl}/`,
+  publisher: { '@id': `${siteUrl}/#organization` },
+  inLanguage: ['en', 'es', 'pt-BR', 'fr', 'de', 'it']
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbs.map((item, idx) => ({ '@type': 'ListItem', position: idx + 1, name: item.name, item: item.url }))
+};
+
+const verifiedReviews = (reviewsData as Array<{ author: string; rating: number; text: string; date: string; locale: string }>).filter((r) => r && r.author && r.text && r.rating);
+
+const productSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  '@id': `${siteUrl}/${locale}/#product`,
+  name: `${siteConfig.brandName} (${dict.languageLabel})`,
+  description: dict.meta.homeDescription,
+  image: ogImageUrl,
+  brand: { '@type': 'Brand', name: siteConfig.brandName },
+  category: 'Digital Download / Career & Resume Templates',
+  offers: {
+    '@type': 'Offer',
+    url: canonicalUrl,
+    priceCurrency: price.currency,
+    price: price.numericString,
+    availability: 'https://schema.org/InStock',
+    seller: { '@type': 'Organization', name: 'Polar.sh (Merchant of Record)' }
+  }
+};
+
+if (verifiedReviews.length > 0) {
+  const avg = verifiedReviews.reduce((acc, r) => acc + Number(r.rating), 0) / verifiedReviews.length;
+  productSchema.aggregateRating = { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: verifiedReviews.length };
+  productSchema.review = verifiedReviews.map((r) => ({
+    '@type': 'Review',
+    author: { '@type': 'Person', name: r.author },
+    datePublished: r.date,
+    reviewBody: r.text,
+    reviewRating: { '@type': 'Rating', ratingValue: String(r.rating), bestRating: '5' }
+  }));
+}
+
+const faqItems = pageType === 'guide' && guideData ? guideData.faqs : pageType === 'home' || pageType === 'faq' ? dict.faq.items : [];
+const faqSchema = faqItems.length > 0 ? {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((item) => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer } }))
+} : null;
+
+const articleSchema = pageType === 'guide' && guideData ? {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guideData.title,
+  description,
+  image: ogImageUrl,
+  datePublished: guideData.updatedAt,
+  dateModified: guideData.updatedAt,
+  inLanguage: locale === 'pt' ? 'pt-BR' : locale,
+  author: { '@id': `${siteUrl}/#organization` },
+  publisher: { '@id': `${siteUrl}/#organization` },
+  mainEntityOfPage: canonicalUrl
+} : null;
+
+const schemas = [organizationSchema, websiteSchema, breadcrumbSchema, ...(pageType === 'home' ? [productSchema] : []), ...(faqSchema ? [faqSchema] : []), ...(articleSchema ? [articleSchema] : [])];
+---
+{schemas.map((schema) => (
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+))}

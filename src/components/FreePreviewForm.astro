@@ -1,0 +1,60 @@
+---
+import siteConfig from '../config/site.json';
+import { getDictionary, type Locale } from '../i18n';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const brevoConfigured = Boolean(siteConfig.brevo.formAction && !siteConfig.brevo.formAction.includes('[DA COMPILARE'));
+---
+<section id="free-preview" class="border-y border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 py-16 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="max-w-2xl">
+      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.freePreview.eyebrow}</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.freePreview.title}</h2>
+      <p class="mt-3 text-base text-slate-600 dark:text-slate-300">{dict.freePreview.subtitle}</p>
+    </div>
+
+    <div class="mt-10 grid gap-8 lg:grid-cols-12 items-start">
+      <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">{dict.freePreview.checklistPreviewTitle}</h3>
+        <ul class="mt-5 space-y-3.5">
+          {dict.freePreview.checklistItems.map((item) => (
+            <li class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
+              <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950 text-xs font-bold text-indigo-600 dark:text-indigo-400">✓</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="lg:col-span-5 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-md">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">{dict.freePreview.formTitle}</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{dict.freePreview.formSubtitle}</p>
+
+        {brevoConfigured ? (
+          <form id="brevo-checklist-form" action={siteConfig.brevo.formAction} method="POST" target="brevo-hidden-frame" class="mt-5 space-y-4">
+            <input type="hidden" name="LOCALE" value={locale} />
+            <input type="hidden" name="email_address_check" value="" />
+            <div>
+              <label for="brevo-email-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-200">{dict.freePreview.emailLabel}</label>
+              <input id="brevo-email-input" name="EMAIL" type="email" required placeholder={dict.freePreview.emailPlaceholder} class="mt-1.5 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <button type="submit" data-track-event="free_checklist_submit" class="w-full rounded-lg bg-slate-900 dark:bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-700 transition-colors">
+              {dict.freePreview.submitBtn}
+            </button>
+            <p id="brevo-form-feedback" class="hidden rounded-lg bg-emerald-50 dark:bg-emerald-950/70 p-3 text-xs font-medium text-emerald-800 dark:text-emerald-200" role="status">
+              {dict.freePreview.successMessage}
+            </p>
+            <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{dict.freePreview.privacyNote}</p>
+          </form>
+          <iframe name="brevo-hidden-frame" title="Brevo submission frame" class="hidden" aria-hidden="true"></iframe>
+        ) : (
+          <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            Configure <code>brevo.formAction</code> in <code>src/config/site.json</code> to enable the free checklist signup form.
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

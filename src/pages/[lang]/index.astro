@@ -1,0 +1,269 @@
+---
+import type { GetStaticPaths } from 'astro';
+import siteConfig from '../../config/site.json';
+import { LOCALES, LOCALE_NAMES, getDictionary, getPagePath, getAlternatePagePaths, getGuidePath, type Locale } from '../../i18n';
+import { getGuidesForLocale } from '../../data/guides';
+import { getPriceForLocale } from '../../utils/pricing';
+import reviewsData from '../../data/reviews.json';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProductMockup from '../../components/ProductMockup.astro';
+import FreePreviewForm from '../../components/FreePreviewForm.astro';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+};
+
+const locale = Astro.params.lang as Locale;
+const dict = getDictionary(locale);
+const price = getPriceForLocale(locale);
+const guides = getGuidesForLocale(locale);
+const siteUrl = siteConfig.siteUrl.replace(/\/$/, '');
+const canonicalPath = getPagePath(locale, 'home');
+const alternatePaths = getAlternatePagePaths('home');
+const checkoutUrl = siteConfig.polar.checkoutUrls[locale] || siteConfig.polar.checkoutUrls.en;
+
+const languageNote = dict.hero.languageNoteTemplate.replace('{langName}', LOCALE_NAMES[locale]);
+const guaranteeBadge = dict.hero.guaranteeBadgeTemplate.replace('{days}', String(price.refundDays));
+const guaranteeTitle = dict.guarantee.titleTemplate.replace('{days}', String(price.refundDays));
+const guaranteeBody = dict.guarantee.bodyTemplate.replace('{days}', String(price.refundDays));
+
+const verifiedReviews = (reviewsData as Array<{ author: string; role?: string; rating: number; text: string; date: string; locale: string }>).filter(
+  (r) => r && r.author && r.text && r.rating
+);
+
+const breadcrumbs = [{ name: dict.nav.home, url: `${siteUrl}${canonicalPath}` }];
+---
+<BaseLayout
+  locale={locale}
+  title={dict.meta.homeTitle}
+  description={dict.meta.homeDescription}
+  canonicalPath={canonicalPath}
+  alternatePaths={alternatePaths}
+  pageType="home"
+  breadcrumbs={breadcrumbs}
+>
+  <section class="relative overflow-hidden py-14 sm:py-20 lg:py-24">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-12 lg:grid-cols-12 lg:items-center">
+        <div class="lg:col-span-6">
+          <p class="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-900/80 bg-indigo-50 dark:bg-indigo-950/60 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            {dict.hero.eyebrow}
+          </p>
+          <h1 class="mt-5 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+            {dict.hero.headline}
+          </h1>
+          <p class="mt-5 text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300">
+            {dict.hero.subheadline}
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3.5">
+            <a
+              href={checkoutUrl}
+              data-polar-checkout="true"
+              data-track-event="cta_buy_hero"
+              class="inline-flex items-center justify-center gap-2.5 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 transition-colors"
+            >
+              <span>{dict.hero.primaryCta}</span>
+              <span class="rounded-md bg-indigo-500 px-2 py-0.5 font-mono text-xs sm:text-sm">{price.formatted}</span>
+            </a>
+            <a
+              href="#free-preview"
+              data-track-event="cta_free_preview_hero"
+              class="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-3.5 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              {dict.hero.secondaryCta}
+            </a>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              {dict.hero.instantBadge}
+            </span>
+            {price.hasVoluntaryRefund && (
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
+                {guaranteeBadge}
+              </span>
+            )}
+            <span>· {languageNote}</span>
+          </div>
+
+          <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">{dict.hero.disclaimerLine}</p>
+        </div>
+
+        <div class="lg:col-span-6">
+          <ProductMockup locale={locale} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 py-16 sm:py-20">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.problem.eyebrow}</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.problem.title}</h2>
+
+      <div class="mt-5 rounded-xl border-l-4 border-indigo-600 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{dict.problem.quickSummary}</p>
+      </div>
+
+      <div class="mt-6 space-y-4 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
+        {dict.problem.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+
+      <div class="mt-8 grid gap-4 sm:grid-cols-2">
+        <div class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">{dict.problem.mythTitle}</p>
+          <p class="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">{dict.problem.mythText}</p>
+        </div>
+        <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{dict.problem.realityTitle}</p>
+          <p class="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">{dict.problem.realityText}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="deliverables" class="py-16 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="max-w-2xl">
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.deliverables.eyebrow}</p>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.deliverables.title}</h2>
+        <p class="mt-3 text-base text-slate-600 dark:text-slate-300">{dict.deliverables.subtitle}</p>
+      </div>
+
+      <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {dict.deliverables.items.map((item) => (
+          <article class="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+            <div>
+              <span class="inline-block rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                {item.format}
+              </span>
+              <h3 class="mt-3 text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 py-16 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.howItWorks.eyebrow}</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.howItWorks.title}</h2>
+
+      <div class="mt-10 grid gap-6 md:grid-cols-3">
+        {dict.howItWorks.steps.map((s) => (
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+            <span class="font-mono text-sm font-extrabold text-indigo-600 dark:text-indigo-400">{s.stepNumber}</span>
+            <h3 class="mt-2 text-base font-bold text-slate-900 dark:text-white">{s.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.fit.eyebrow}</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.fit.title}</h2>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20 p-6 sm:p-8">
+          <h3 class="text-base font-bold text-emerald-900 dark:text-emerald-300">{dict.fit.forTitle}</h3>
+          <ul class="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
+            {dict.fit.forItems.map((item) => (
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-bold text-emerald-600 dark:text-emerald-400">✓</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-6 sm:p-8">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">{dict.fit.notForTitle}</h3>
+          <ul class="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-400">
+            {dict.fit.notForItems.map((item) => (
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-bold text-slate-400">✕</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <FreePreviewForm locale={locale} />
+
+  {verifiedReviews.length > 0 && (
+    <section class="py-16 sm:py-20 border-b border-slate-200 dark:border-slate-800">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.reviews.eyebrow}</p>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.reviews.title}</h2>
+        <div class="mt-8 grid gap-6 md:grid-cols-3">
+          {verifiedReviews.map((rev) => (
+            <blockquote class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+              <div class="flex items-center justify-between text-xs text-amber-500">
+                <span>{'★'.repeat(Math.min(5, Math.max(1, rev.rating)))}</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-medium">{dict.reviews.verifiedLabel}</span>
+              </div>
+              <p class="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">“{rev.text}”</p>
+              <footer class="mt-4 text-xs font-semibold text-slate-900 dark:text-white">
+                {rev.author}{rev.role ? ` — ${rev.role}` : ''}
+              </footer>
+            </blockquote>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {price.hasVoluntaryRefund && (
+    <section class="py-14 sm:py-16 border-b border-slate-200 dark:border-slate-800 bg-indigo-50/40 dark:bg-indigo-950/20">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 text-center">
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.guarantee.eyebrow}</p>
+        <h2 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{guaranteeTitle}</h2>
+        <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">{guaranteeBody}</p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{dict.guarantee.euLegalNote}</p>
+      </div>
+    </section>
+  )}
+
+  <section class="py-16 sm:py-20">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{dict.faq.eyebrow}</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{dict.faq.title}</h2>
+      <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">{dict.faq.subtitle}</p>
+
+      <div class="mt-8 divide-y divide-slate-200 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        {dict.faq.items.map((item) => (
+          <details class="group p-5 sm:p-6">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+              <span>{item.question}</span>
+              <span class="shrink-0 font-mono text-indigo-600 dark:text-indigo-400 group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+
+      <div class="mt-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-6">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">{dict.footer.guidesHeading}</h3>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          {guides.map((g) => (
+            <a href={getGuidePath(locale, g.slug)} class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-400 transition-colors">
+              <p class="text-sm font-bold text-slate-900 dark:text-white">{g.title}</p>
+              <p class="mt-1.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">{g.metaDescription}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

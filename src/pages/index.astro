@@ -1,0 +1,48 @@
+---
+import siteConfig from '../config/site.json';
+import { LOCALES, LOCALE_NAMES, DEFAULT_LOCALE, getPagePath } from '../i18n';
+const siteUrl = siteConfig.siteUrl.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{siteConfig.brandName} — Choose Your Language</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={`${siteUrl}${getPagePath(DEFAULT_LOCALE, 'home')}`} />
+    {LOCALES.map((loc) => (
+      <link rel="alternate" hreflang={loc === 'pt' ? 'pt-BR' : loc} href={`${siteUrl}${getPagePath(loc, 'home')}`} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={`${siteUrl}${getPagePath(DEFAULT_LOCALE, 'home')}`} />
+    <meta http-equiv="refresh" content="1;url=/en/" />
+    <script is:inline>
+      (function () {
+        try {
+          var supported = ['en', 'es', 'pt', 'fr', 'de', 'it'];
+          var saved = localStorage.getItem('shortlisted_lang');
+          var target = 'en';
+          if (saved && supported.indexOf(saved) !== -1) {
+            target = saved;
+          } else if (navigator.language) {
+            var base = navigator.language.toLowerCase().split('-')[0];
+            if (supported.indexOf(base) !== -1) target = base;
+          }
+          var search = window.location.search || '';
+          window.location.replace('/' + target + '/' + search);
+        } catch (e) {
+          window.location.replace('/en/');
+        }
+      })();
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 600px; margin: 4rem auto; padding: 0 1.5rem; color: #0f172a;">
+    <h1 style="font-size: 1.5rem;">{siteConfig.brandName}</h1>
+    <p>Redirecting to your preferred language edition…</p>
+    <ul style="line-height: 2;">
+      {LOCALES.map((loc) => (
+        <li><a href={getPagePath(loc, 'home')}>{LOCALE_NAMES[loc]}</a></li>
+      ))}
+    </ul>
+  </body>
+</html>

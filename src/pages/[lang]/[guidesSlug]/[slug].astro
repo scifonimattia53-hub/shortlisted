@@ -1,0 +1,142 @@
+---
+import type { GetStaticPaths } from 'astro';
+import siteConfig from '../../../config/site.json';
+import { LOCALES, PAGE_SLUGS, getDictionary, getPagePath, getGuidePath, type Locale } from '../../../i18n';
+import { getGuidesForLocale, getAlternateGuideUrls, type Guide } from '../../../data/guides';
+import { getPriceForLocale } from '../../../utils/pricing';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const paths = [];
+  for (const lang of LOCALES) {
+    const guides = getGuidesForLocale(lang);
+    for (const guide of guides) {
+      paths.push({
+        params: {
+          lang,
+          guidesSlug: PAGE_SLUGS[lang].guides,
+          slug: guide.slug
+        },
+        props: { guide }
+      });
+    }
+  }
+  return paths;
+};
+
+interface Props { guide: Guide; }
+const locale = Astro.params.lang as Locale;
+const { guide } = Astro.props;
+const dict = getDictionary(locale);
+const price = getPriceForLocale(locale);
+const siteUrl = siteConfig.siteUrl.replace(/\/$/, '');
+const canonicalPath = getGuidePath(locale, guide.slug);
+const alternatePaths = getAlternateGuideUrls(guide.id);
+const checkoutUrl = siteConfig.polar.checkoutUrls[locale] || siteConfig.polar.checkoutUrls.en;
+
+const breadcrumbs = [
+  { name: dict.nav.home, url: `${siteUrl}${getPagePath(locale, 'home')}` },
+  { name: dict.nav.guides, url: `${siteUrl}${getPagePath(locale, 'guides')}` },
+  { name: guide.title, url: `${siteUrl}${canonicalPath}` }
+];
+---
+<BaseLayout
+  locale={locale}
+  title={`${guide.title} | ${siteConfig.brandName}`}
+  description={guide.metaDescription}
+  canonicalPath={canonicalPath}
+  alternatePaths={alternatePaths}
+  pageType="guide"
+  breadcrumbs={breadcrumbs}
+  guideData={{ title: guide.title, updatedAt: guide.updatedAt, faqs: guide.faqs }}
+>
+  <article class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <a href={getPagePath(locale, 'home')} class="hover:text-indigo-600">{dict.nav.home}</a>
+      <span>/</span>
+      <a href={getPagePath(locale, 'guides')} class="hover:text-indigo-600">{dict.nav.guides}</a>
+      <span>/</span>
+      <span class="truncate text-slate-700 dark:text-slate-300">{guide.title}</span>
+    </nav>
+
+    <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <span>{dict.guidesHub.updatedLabel}: {guide.updatedAt}</span>
+      <span>·</span>
+      <span>{guide.readingTime}</span>
+    </div>
+
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+      {guide.title}
+    </h1>
+
+    <div class="mt-6 rounded-xl border-l-4 border-indigo-600 bg-slate-50 dark:bg-slate-900 p-5 sm:p-6">
+      <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">{guide.quickAnswer}</p>
+    </div>
+
+    <div class="mt-10 space-y-10">
+      {guide.sections.map((sec) => (
+        <section>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">{sec.heading}</h2>
+          {sec.paragraphs.map((p) => (
+            <p class="mt-3.5 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{p}</p>
+          ))}
+          {sec.bullets && (
+            <ul class="mt-4 list-disc space-y-2.5 pl-5 text-sm sm:text-base text-slate-700 dark:text-slate-300">
+              {sec.bullets.map((b) => <li>{b}</li>)}
+            </ul>
+          )}
+          {sec.table && (
+            <div class="mt-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full border-collapse text-left text-xs sm:text-sm">
+                <thead class="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
+                  <tr>
+                    {sec.table.headers.map((h) => (
+                      <th class="border-b border-slate-200 dark:border-slate-800 px-4 py-3 font-bold">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300">
+                  {sec.table.rows.map((row) => (
+                    <tr>
+                      {row.map((cell) => (
+                        <td class="px-4 py-3 align-top">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+
+    {guide.faqs.length > 0 && (
+      <section class="mt-12 border-t border-slate-200 dark:border-slate-800 pt-10">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">{dict.faq.title}</h2>
+        <div class="mt-6 space-y-4">
+          {guide.faqs.map((f) => (
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">{f.question}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{f.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div class="mt-12 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/50 dark:bg-indigo-950/30 p-6 sm:p-8">
+      <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{dict.guidesHub.ctaBoxTitle}</h2>
+      <p class="mt-2 text-sm text-slate-700 dark:text-slate-300">{dict.guidesHub.ctaBoxBody}</p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href={checkoutUrl} data-polar-checkout="true" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">
+          <span>{dict.hero.primaryCta}</span>
+          <span class="font-mono">({price.formatted})</span>
+        </a>
+        <a href={`${getPagePath(locale, 'home')}#free-preview`} class="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
+          {dict.hero.secondaryCta}
+        </a>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

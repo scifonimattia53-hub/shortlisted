@@ -1,0 +1,38 @@
+{
+  "_comment": "Modifica qui i prezzi e i giorni di rimborso volontario. Se refundDays e 0, la sezione garanzia viene nascosta automaticamente su tutto il sito.",
+  "refundDays": 14,
+  "currencies": {
+    "EUR": {
+      "symbol": "€",
+      "amount": 29.99,
+      "position": "after",
+      "decimalSeparator": ","
+    },
+    "USD": {
+      "symbol": "$",
+      "amount": 29.99,
+      "position": "before",
+      "decimalSeparator": "."
+    },
+    "GBP": {
+      "symbol": "£",
+      "amount": 29.99,
+      "position": "before",
+      "decimalSeparator": "."
+    },
+    "BRL": {
+      "symbol": "R$",
+      "amount": 29.99,
+      "position": "before",
+      "decimalSeparator": ","
+    }
+  },
+  "byLocale": {
+    "en": "USD",
+    "it": "EUR",
+    "de": "EUR",
+    "es": "EUR",
+    "fr": "EUR",
+    "pt": "EUR"
+  }
+}
